@@ -1,0 +1,53 @@
+name: Build APK From ZIP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Unzip project
+        run: |
+          ZIP_FILE=$(ls *.zip | head -n 1)
+          echo "Using ZIP: $ZIP_FILE"
+          unzip -q "$ZIP_FILE"
+          ls -la
+          ls -la aura_luxe_apk_builder
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.1.0'
+
+      - name: Create .env file
+        working-directory: aura_luxe_apk_builder
+        run: |
+          echo "GEMINI_API_KEY=MY_GEMINI_API_KEY" > .env
+
+      - name: Build debug APK
+        working-directory: aura_luxe_apk_builder
+        run: gradle :app:assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lioris-Store-debug-apk
+          path: aura_luxe_apk_builder/app/build/outputs/apk/debug/*.apk
